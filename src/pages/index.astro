@@ -10,6 +10,18 @@ import ru from '../i18n/ru.json';
 
 export const prerender = false;
 
+// Enable ISR (Incremental Static Regeneration) on Cloudflare Edge:
+// - s-maxage=60: Cached statically at the CDN edge for 60 seconds
+// - stale-while-revalidate=86400: Serves stale static HTML instantly (0ms) while regenerating in the background
+Astro.response.headers.set(
+  'Cache-Control',
+  'public, max-age=0, s-maxage=60, stale-while-revalidate=86400'
+);
+Astro.response.headers.set(
+  'CDN-Cache-Control',
+  'public, s-maxage=60, stale-while-revalidate=86400'
+);
+
 // Fetch live products, reviews and settings from D1
 let dbProducts: Product[] = [];
 let dbReviews: Review[] = [];
