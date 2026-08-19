@@ -13,12 +13,15 @@ interface SettingField {
 
 export default function SettingsManager() {
   const { activeLocale, availableLocales, enabledLocales } = useAdminLocale();
-  const [activeTab, setActiveTab] = useState<'hero' | 'story' | 'reviews' | 'contacts'>('hero');
+  const [activeTab, setActiveTab] = useState<'hero' | 'story' | 'reviews' | 'contacts' | 'integrations'>('hero');
   const [settings, setSettings] = useState<Record<string, Record<string, string>>>({});
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Telegram test state
+  const [testingTelegram, setTestingTelegram] = useState(false);
 
   // Reviews modal state
   const [editingReview, setEditingReview] = useState<Partial<Review> | null>(null);
@@ -124,8 +127,8 @@ export default function SettingsManager() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           key,
-          valueRu: vals.ru || '',
-          valueEn: vals.en || '',
+          valueRu: vals.ru || vals.default || '',
+          valueEn: vals.en || vals.default || '',
           values: vals,
         }),
       });
@@ -145,8 +148,60 @@ export default function SettingsManager() {
       [key]: {
         ...(prev[key] || {}),
         [locale]: val,
+        default: val,
       }
     }));
+  };
+
+  const handleToggleIntegration = async (key: string, currentValue: string) => {
+    const nextVal = (currentValue === 'true' || currentValue === '1') ? 'false' : 'true';
+    handleChange(key, 'ru', nextVal);
+    handleChange(key, 'en', nextVal);
+
+    try {
+      await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          key,
+          valueRu: nextVal,
+          valueEn: nextVal,
+          values: { ru: nextVal, en: nextVal, default: nextVal },
+        }),
+      });
+      showToast(`${key} ${nextVal === 'true' ? 'enabled' : 'disabled'}`);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleTestTelegram = async () => {
+    const token = settings['telegram_bot_token']?.ru || settings['telegram_bot_token']?.default || '';
+    const chatId = settings['telegram_chat_id']?.ru || settings['telegram_chat_id']?.default || '';
+
+    if (!token || !chatId) {
+      alert('Please fill in Bot Token and Chat ID first and save them.');
+      return;
+    }
+
+    setTestingTelegram(true);
+    try {
+      const res = await fetch('/api/integrations/test-telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, chatId }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast('✅ Test message sent to Telegram successfully!');
+      } else {
+        alert(`Telegram error: ${data.error || 'Failed to send'}`);
+      }
+    } catch (e: any) {
+      alert(`Error: ${e.message}`);
+    } finally {
+      setTestingTelegram(false);
+    }
   };
 
   // Reviews CRUD
@@ -365,7 +420,7 @@ export default function SettingsManager() {
           <button
             onClick={() => setActiveTab('hero')}
             style={{
-              padding: '8px 18px',
+              padding: '8px 16px',
               borderRadius: 'var(--radius-full)',
               fontSize: '13px',
               fontWeight: 700,
@@ -381,7 +436,7 @@ export default function SettingsManager() {
           <button
             onClick={() => setActiveTab('story')}
             style={{
-              padding: '8px 18px',
+              padding: '8px 16px',
               borderRadius: 'var(--radius-full)',
               fontSize: '13px',
               fontWeight: 700,
@@ -391,13 +446,13 @@ export default function SettingsManager() {
               color: activeTab === 'story' ? '#fbbf24' : 'var(--text-secondary)',
             }}
           >
-            🌿 Catalog & Quality Standards
+            🌿 Catalog & Standards
           </button>
 
           <button
             onClick={() => setActiveTab('reviews')}
             style={{
-              padding: '8px 18px',
+              padding: '8px 16px',
               borderRadius: 'var(--radius-full)',
               fontSize: '13px',
               fontWeight: 700,
@@ -407,13 +462,13 @@ export default function SettingsManager() {
               color: activeTab === 'reviews' ? '#fbbf24' : 'var(--text-secondary)',
             }}
           >
-            ⭐ Reviews & Testimonials ({reviews.length})
+            ⭐ Reviews ({reviews.length})
           </button>
 
           <button
             onClick={() => setActiveTab('contacts')}
             style={{
-              padding: '8px 18px',
+              padding: '8px 16px',
               borderRadius: 'var(--radius-full)',
               fontSize: '13px',
               fontWeight: 700,
@@ -423,7 +478,23 @@ export default function SettingsManager() {
               color: activeTab === 'contacts' ? '#fbbf24' : 'var(--text-secondary)',
             }}
           >
-            📞 Contacts & Delivery Info
+            📞 Contacts & Info
+          </button>
+
+          <button
+            onClick={() => setActiveTab('integrations')}
+            style={{
+              padding: '8px 18px',
+              borderRadius: 'var(--radius-full)',
+              fontSize: '13px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              border: activeTab === 'integrations' ? '1px solid #10b981' : '1px solid rgba(16, 185, 129, 0.3)',
+              background: activeTab === 'integrations' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.05)',
+              color: activeTab === 'integrations' ? '#34d399' : '#10b981',
+            }}
+          >
+            🔌 Integrations (Telegram, Mono, NP)
           </button>
         </div>
 
@@ -436,13 +507,224 @@ export default function SettingsManager() {
 
       {loading ? (
         <div className="glass-card" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
-          Loading content settings from Cloudflare D1...
+          Loading settings from Cloudflare D1...
         </div>
       ) : (
         <div style={{ maxWidth: '900px' }}>
           {activeTab === 'hero' && renderFieldList(heroFields)}
           {activeTab === 'story' && renderFieldList(storyFields)}
           {activeTab === 'contacts' && renderFieldList(contactFields)}
+
+          {/* Tab 5: Integrations & Services */}
+          {activeTab === 'integrations' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+              {/* 1. Telegram Bot Integration */}
+              <div className="glass-card" style={{ padding: '24px', border: '1px solid rgba(14, 165, 233, 0.3)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <span style={{ fontSize: '28px' }}>✈️</span>
+                    <div>
+                      <h3 className="font-display" style={{ fontSize: '17px', fontWeight: 800, color: '#fff', margin: 0 }}>
+                        Telegram Bot Order Alerts
+                      </h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                        Receive instantaneous order notifications directly in your Telegram chat or group
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleToggleIntegration('telegram_enabled', settings['telegram_enabled']?.ru || settings['telegram_enabled']?.default || 'false')}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: (settings['telegram_enabled']?.ru === 'true' || settings['telegram_enabled']?.default === 'true') ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                      color: (settings['telegram_enabled']?.ru === 'true' || settings['telegram_enabled']?.default === 'true') ? '#34d399' : 'var(--text-muted)',
+                    }}
+                  >
+                    {(settings['telegram_enabled']?.ru === 'true' || settings['telegram_enabled']?.default === 'true') ? '● Active (Enabled)' : '○ Inactive (Disabled)'}
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                      Telegram Bot Token (from @BotFather)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 7192849102:AAHjKqL93821_Example..."
+                      className="input-control"
+                      value={settings['telegram_bot_token']?.ru || settings['telegram_bot_token']?.default || ''}
+                      onChange={e => handleChange('telegram_bot_token', 'ru', e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                      Target Chat ID / Channel ID (e.g. your ID from @userinfobot or -100xxx for group)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 192837465 or -100192837465"
+                      className="input-control"
+                      value={settings['telegram_chat_id']?.ru || settings['telegram_chat_id']?.default || ''}
+                      onChange={e => handleChange('telegram_chat_id', 'ru', e.target.value)}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSaveField('telegram_bot_token');
+                        handleSaveField('telegram_chat_id');
+                      }}
+                      className="btn-primary"
+                      style={{ padding: '6px 18px', fontSize: '13px' }}
+                    >
+                      Save Telegram Keys
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={testingTelegram}
+                      onClick={handleTestTelegram}
+                      className="btn-secondary"
+                      style={{ padding: '6px 16px', fontSize: '13px' }}
+                    >
+                      {testingTelegram ? 'Testing...' : '🚀 Send Test Notification'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Monobank Acquiring Integration */}
+              <div className="glass-card" style={{ padding: '24px', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <span style={{ fontSize: '28px' }}>💳</span>
+                    <div>
+                      <h3 className="font-display" style={{ fontSize: '17px', fontWeight: 800, color: '#fff', margin: 0 }}>
+                        Monobank Acquiring (Online Card / Apple Pay)
+                      </h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                        Accept direct card payments and Apple Pay / Google Pay with webhook status sync
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleToggleIntegration('monobank_enabled', settings['monobank_enabled']?.ru || settings['monobank_enabled']?.default || 'false')}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: (settings['monobank_enabled']?.ru === 'true' || settings['monobank_enabled']?.default === 'true') ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                      color: (settings['monobank_enabled']?.ru === 'true' || settings['monobank_enabled']?.default === 'true') ? '#34d399' : 'var(--text-muted)',
+                    }}
+                  >
+                    {(settings['monobank_enabled']?.ru === 'true' || settings['monobank_enabled']?.default === 'true') ? '● Active (Enabled)' : '○ Inactive (Disabled)'}
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                      Monobank Merchant Token (X-Token)
+                    </label>
+                    <input
+                      type="password"
+                      placeholder="u1_xxxxxxxxxxxxxxxxxxxxxxxx..."
+                      className="input-control"
+                      value={settings['monobank_token']?.ru || settings['monobank_token']?.default || ''}
+                      onChange={e => handleChange('monobank_token', 'ru', e.target.value)}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleSaveField('monobank_token')}
+                      className="btn-primary"
+                      style={{ padding: '6px 18px', fontSize: '13px' }}
+                    >
+                      Save Monobank Token
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Nova Poshta Integration */}
+              <div className="glass-card" style={{ padding: '24px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <span style={{ fontSize: '28px' }}>📦</span>
+                    <div>
+                      <h3 className="font-display" style={{ fontSize: '17px', fontWeight: 800, color: '#fff', margin: 0 }}>
+                        Nova Poshta (Нова Пошта)
+                      </h3>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                        Dynamic branch selector & warehouse lookup at checkout
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleToggleIntegration('novaposhta_enabled', settings['novaposhta_enabled']?.ru || settings['novaposhta_enabled']?.default || 'false')}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: (settings['novaposhta_enabled']?.ru === 'true' || settings['novaposhta_enabled']?.default === 'true') ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                      color: (settings['novaposhta_enabled']?.ru === 'true' || settings['novaposhta_enabled']?.default === 'true') ? '#34d399' : 'var(--text-muted)',
+                    }}
+                  >
+                    {(settings['novaposhta_enabled']?.ru === 'true' || settings['novaposhta_enabled']?.default === 'true') ? '● Active (Enabled)' : '○ Inactive (Disabled)'}
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                      Nova Poshta API Key
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 849204928103948201..."
+                      className="input-control"
+                      value={settings['novaposhta_api_key']?.ru || settings['novaposhta_api_key']?.default || ''}
+                      onChange={e => handleChange('novaposhta_api_key', 'ru', e.target.value)}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleSaveField('novaposhta_api_key')}
+                      className="btn-primary"
+                      style={{ padding: '6px 18px', fontSize: '13px' }}
+                    >
+                      Save Nova Poshta Key
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {activeTab === 'reviews' && (
             <div>

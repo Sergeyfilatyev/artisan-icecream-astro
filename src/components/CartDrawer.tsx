@@ -13,6 +13,10 @@ export default function CartDrawer({ lang }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Delivery & Payment selection
+  const [deliveryMethod, setDeliveryMethod] = useState<'courier' | 'novaposhta'>('courier');
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'monobank'>('cod');
+
   // Form State
   const [formData, setFormData] = useState({
     customerName: '',
@@ -59,10 +63,13 @@ export default function CartDrawer({ lang }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
+          deliveryMethod,
+          paymentMethod,
           items: items.map(item => ({
             id: item.id,
             nameRu: item.nameRu,
             nameEn: item.nameEn,
+            name: lang === 'en' ? item.nameEn : item.nameRu,
             price: item.price,
             quantity: item.quantity,
             total: item.price * item.quantity,
@@ -76,9 +83,16 @@ export default function CartDrawer({ lang }: Props) {
         throw new Error(data.error || 'Failed to submit order');
       }
 
-      setOrderNumber(data.orderNumber);
-      setStep('success');
+      setOrderNumber(data.order?.orderNumber || 'ORD-NEW');
       clearCart();
+
+      // If online payment (Monobank) returned a paymentUrl, redirect customer to bank page
+      if (data.paymentUrl) {
+        window.location.href = data.paymentUrl;
+        return;
+      }
+
+      setStep('success');
     } catch (err: any) {
       setError(err.message || 'Error occurred');
     } finally {
@@ -118,122 +132,142 @@ export default function CartDrawer({ lang }: Props) {
         }}
       />
 
-      {/* Drawer Panel */}
+      {/* Drawer */}
       <div
+        className="glass-card"
         style={{
           position: 'relative',
           width: '100%',
           maxWidth: '480px',
           height: '100%',
-          background: '#12151b',
-          borderLeft: '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-lg)',
           display: 'flex',
           flexDirection: 'column',
           zIndex: 101,
-          animation: 'slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+          borderRadius: 0,
+          borderRight: 'none',
+          borderTop: 'none',
+          borderBottom: 'none',
+          padding: 0,
+          background: '#12151b',
         }}
       >
         {/* Header */}
         <div
           style={{
+            padding: '24px',
+            borderBottom: '1px solid var(--border-subtle)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '20px 24px',
-            borderBottom: '1px solid var(--border-subtle)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '24px' }}>🍨</span>
-            <h3 className="font-display" style={{ fontSize: '20px', fontWeight: 700, color: '#fff' }}>
-              {step === 'cart' && (lang === 'en' ? 'Your Gelato Box' : 'Ваш заказ')}
-              {step === 'checkout' && (lang === 'en' ? 'Checkout' : 'Оформление доставки')}
+            <span style={{ fontSize: '24px' }}>🛒</span>
+            <h3 className="font-display" style={{ fontSize: '20px', fontWeight: 800, color: '#fff', margin: 0 }}>
+              {step === 'cart' && (lang === 'en' ? 'Your Gelato Cart' : 'Корзина десертов')}
+              {step === 'checkout' && (lang === 'en' ? 'Checkout Order' : 'Оформление заказа')}
               {step === 'success' && (lang === 'en' ? 'Order Confirmed' : 'Заказ принят')}
             </h3>
           </div>
           <button
             onClick={handleClose}
             style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-muted)',
-              fontSize: '22px',
+              background: 'rgba(255, 255, 255, 0.05)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-secondary)',
+              borderRadius: '50%',
+              width: '36px',
+              height: '36px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               cursor: 'pointer',
-              padding: '4px',
-              lineHeight: 1,
             }}
           >
             ✕
           </button>
         </div>
 
+        {/* Free Delivery Bar */}
+        {step === 'cart' && items.length > 0 && (
+          <div
+            style={{
+              padding: '12px 24px',
+              background: 'rgba(245, 158, 11, 0.08)',
+              borderBottom: '1px solid rgba(245, 158, 11, 0.2)',
+              fontSize: '13px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
+            <span>✨</span>
+            <span style={{ color: 'var(--accent-gold)' }}>
+              {neededForFree > 0
+                ? (lang === 'en'
+                    ? `Add ${neededForFree} ₽ more for free thermo-delivery!`
+                    : `Добавьте ещё на ${neededForFree} ₽ для бесплатной термо-доставки!`)
+                : (lang === 'en'
+                    ? '🎉 You unlocked free thermo-courier delivery!'
+                    : '🎉 Вы получили бесплатную доставку в термо-боксе!')}
+            </span>
+          </div>
+        )}
+
         {/* Content Body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
           {step === 'cart' && (
             <>
               {items.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '60px 0' }}>
-                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>🍦</div>
-                  <h4 className="font-display" style={{ fontSize: '18px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>
-                    {lang === 'en' ? 'Your cart is empty' : 'Корзина пуста'}
-                  </h4>
-                  <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '24px' }}>
-                    {lang === 'en' ? 'Add some artisan flavors to start your order' : 'Выберите любимые вкусы джелато из нашего меню'}
+                <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
+                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>🍨</div>
+                  <p style={{ fontSize: '16px', fontWeight: 600, color: '#fff', marginBottom: '8px' }}>
+                    {lang === 'en' ? 'Your cart is empty' : 'Ваша корзина пуста'}
                   </p>
-                  <button onClick={handleClose} className="btn-primary" style={{ padding: '10px 24px', fontSize: '14px' }}>
-                    {lang === 'en' ? 'Browse Menu' : 'Перейти в меню'}
+                  <p style={{ fontSize: '13px', maxWidth: '280px', margin: '0 auto 20px' }}>
+                    {lang === 'en'
+                      ? 'Choose your favorite artisan gelato flavors and build your tasting box.'
+                      : 'Выберите любимые вкусы натурального джелато из нашего каталога.'}
+                  </p>
+                  <button onClick={handleClose} className="btn-secondary" style={{ padding: '10px 24px' }}>
+                    {lang === 'en' ? 'Browse Catalog' : 'Перейти в каталог'}
                   </button>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  {/* Delivery notification */}
-                  <div
-                    style={{
-                      padding: '10px 14px',
-                      borderRadius: 'var(--radius-md)',
-                      background: neededForFree <= 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.1)',
-                      border: neededForFree <= 0 ? '1px solid rgba(16, 185, 129, 0.25)' : '1px solid rgba(245, 158, 11, 0.2)',
-                      fontSize: '12px',
-                      color: neededForFree <= 0 ? '#34d399' : '#fbbf24',
-                    }}
-                  >
-                    {neededForFree <= 0
-                      ? (lang === 'en' ? '🎉 You have unlocked FREE thermo-box delivery!' : '🎉 Вы получили БЕСПЛАТНУЮ доставку в термобоксе!')
-                      : (lang === 'en'
-                        ? `Add ${neededForFree} ₽ more to get free chilled delivery`
-                        : `Добавьте джелато еще на ${neededForFree} ₽ для бесплатной доставки`)}
-                  </div>
-
-                  {/* Items list */}
                   {items.map(item => (
                     <div
                       key={item.id}
                       style={{
                         display: 'flex',
+                        alignItems: 'center',
                         gap: '14px',
                         padding: '12px',
-                        background: 'rgba(255, 255, 255, 0.03)',
                         borderRadius: 'var(--radius-md)',
+                        background: 'rgba(255, 255, 255, 0.03)',
                         border: '1px solid var(--border-subtle)',
-                        alignItems: 'center',
                       }}
                     >
                       <img
                         src={item.imageUrl}
-                        alt={item.nameRu}
-                        style={{ width: '64px', height: '64px', borderRadius: 'var(--radius-sm)', objectFit: 'cover' }}
+                        alt={item.nameEn}
+                        style={{
+                          width: '60px',
+                          height: '60px',
+                          borderRadius: 'var(--radius-sm)',
+                          objectFit: 'cover',
+                        }}
                       />
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: '14px', fontWeight: 600, color: '#fff', marginBottom: '4px' }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: '14px', color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {lang === 'en' ? item.nameEn : item.nameRu}
                         </div>
-                        <div style={{ fontSize: '13px', color: 'var(--accent-gold)', fontWeight: 700 }}>
+                        <div style={{ fontSize: '13px', color: 'var(--accent-gold)', fontWeight: 600, marginTop: '2px' }}>
                           {item.price} ₽
                         </div>
                       </div>
 
-                      {/* Quantity controls */}
+                      {/* Quantity Controls */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <button
                           onClick={() => updateQuantity(item.id, -1)}
@@ -303,6 +337,49 @@ export default function CartDrawer({ lang }: Props) {
                 </div>
               )}
 
+              {/* Delivery method selector */}
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                  {lang === 'en' ? 'Delivery Method' : 'Способ доставки'}
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setDeliveryMethod('courier')}
+                    style={{
+                      padding: '10px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: deliveryMethod === 'courier' ? '1px solid var(--accent-gold)' : '1px solid var(--border-subtle)',
+                      background: deliveryMethod === 'courier' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                      color: deliveryMethod === 'courier' ? '#fbbf24' : 'var(--text-secondary)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'center',
+                    }}
+                  >
+                    🚗 {lang === 'en' ? 'Courier Delivery' : 'Курьер до двери'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeliveryMethod('novaposhta')}
+                    style={{
+                      padding: '10px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: deliveryMethod === 'novaposhta' ? '1px solid #ef4444' : '1px solid var(--border-subtle)',
+                      background: deliveryMethod === 'novaposhta' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                      color: deliveryMethod === 'novaposhta' ? '#f87171' : 'var(--text-secondary)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'center',
+                    }}
+                  >
+                    📦 {lang === 'en' ? 'Nova Poshta' : 'Нова Пошта'}
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
                   {lang === 'en' ? 'Your Name *' : 'Ваше имя *'}
@@ -324,7 +401,7 @@ export default function CartDrawer({ lang }: Props) {
                 <input
                   type="tel"
                   required
-                  placeholder="+7 (999) 000-00-00"
+                  placeholder="+380 (99) 000-00-00"
                   className="input-control"
                   value={formData.customerPhone}
                   onChange={e => setFormData({ ...formData, customerPhone: e.target.value })}
@@ -346,16 +423,61 @@ export default function CartDrawer({ lang }: Props) {
 
               <div>
                 <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
-                  {lang === 'en' ? 'Delivery Address *' : 'Адрес доставки *'}
+                  {deliveryMethod === 'novaposhta' 
+                    ? (lang === 'en' ? 'City & Branch / Parcel Locker *' : 'Город и отделение / Почтомат Новой Почты *')
+                    : (lang === 'en' ? 'Delivery Address *' : 'Адрес доставки (город, улица, дом, кв.) *')}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder={lang === 'en' ? '24 Bolshaya Nikitskaya St, apt 12' : 'ул. Большая Никитская, 24, кв. 12'}
+                  placeholder={deliveryMethod === 'novaposhta' ? 'Киев, Отделение №45' : 'ул. Большая Никитская, 24, кв. 12'}
                   className="input-control"
                   value={formData.deliveryAddress}
                   onChange={e => setFormData({ ...formData, deliveryAddress: e.target.value })}
                 />
+              </div>
+
+              {/* Payment method selector */}
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                  {lang === 'en' ? 'Payment Method' : 'Способ оплаты'}
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('cod')}
+                    style={{
+                      padding: '10px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: paymentMethod === 'cod' ? '1px solid var(--accent-gold)' : '1px solid var(--border-subtle)',
+                      background: paymentMethod === 'cod' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                      color: paymentMethod === 'cod' ? '#fbbf24' : 'var(--text-secondary)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'center',
+                    }}
+                  >
+                    💵 {lang === 'en' ? 'Cash on Delivery' : 'При получении'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('monobank')}
+                    style={{
+                      padding: '10px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: paymentMethod === 'monobank' ? '1px solid #10b981' : '1px solid var(--border-subtle)',
+                      background: paymentMethod === 'monobank' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                      color: paymentMethod === 'monobank' ? '#34d399' : 'var(--text-secondary)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'center',
+                    }}
+                  >
+                    💳 {lang === 'en' ? 'Card / Apple Pay' : 'Monobank / Apple Pay'}
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -379,93 +501,80 @@ export default function CartDrawer({ lang }: Props) {
               <h3 className="font-display" style={{ fontSize: '24px', fontWeight: 800, color: '#fff', marginBottom: '8px' }}>
                 {lang === 'en' ? 'Order Successfully Placed!' : 'Заказ успешно оформлен!'}
               </h3>
-              <div
-                style={{
-                  display: 'inline-block',
-                  padding: '8px 18px',
-                  borderRadius: 'var(--radius-full)',
-                  background: 'rgba(245, 158, 11, 0.15)',
-                  border: '1px solid rgba(245, 158, 11, 0.3)',
-                  color: '#fbbf24',
-                  fontSize: '16px',
-                  fontWeight: 700,
-                  margin: '16px 0',
-                }}
-              >
-                № {orderNumber}
-              </div>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6, maxWidth: '340px', margin: '0 auto 28px' }}>
-                {lang === 'en'
-                  ? 'We have received your order. Our manager will contact you shortly to confirm the express chilled delivery.'
-                  : 'Мы получили ваш заказ. Наш менеджер свяжется с вами в течение нескольких минут для подтверждения.'}
+              <p style={{ fontSize: '14px', color: 'var(--accent-gold)', fontWeight: 700, marginBottom: '16px' }}>
+                #{orderNumber}
               </p>
-              <button onClick={handleClose} className="btn-primary" style={{ width: '100%' }}>
-                {lang === 'en' ? 'Great, thank you!' : 'Отлично, спасибо!'}
+              <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6, maxWidth: '320px', margin: '0 auto 24px' }}>
+                {lang === 'en'
+                  ? 'Thank you! We will prepare your gelato with temperature preservation and deliver it on time.'
+                  : 'Спасибо! Мы бережно упакуем джелато в термо-бокс с сухим льдом и свяжемся для подтверждения доставки.'}
+              </p>
+              <button onClick={handleClose} className="btn-primary" style={{ padding: '12px 32px' }}>
+                {lang === 'en' ? 'Continue Browsing' : 'Отлично, вернуться на сайт'}
               </button>
             </div>
           )}
         </div>
 
-        {/* Footer actions */}
+        {/* Footer Actions */}
         {step !== 'success' && items.length > 0 && (
           <div
             style={{
               padding: '20px 24px',
               borderTop: '1px solid var(--border-subtle)',
-              background: 'rgba(13, 15, 18, 0.6)',
+              background: 'rgba(0, 0, 0, 0.4)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <span style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>
-                {lang === 'en' ? 'Total Amount:' : 'Итого к оплате:'}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+                {lang === 'en' ? 'Total Amount:' : 'Итоговая стоимость:'}
               </span>
-              <span className="font-display" style={{ fontSize: '24px', fontWeight: 800, color: '#fff' }}>
+              <span className="font-display" style={{ fontSize: '22px', fontWeight: 800, color: '#fff' }}>
                 {totalAmount} ₽
               </span>
             </div>
 
-            {step === 'cart' ? (
+            {step === 'cart' && (
               <button
                 onClick={() => setStep('checkout')}
                 className="btn-primary"
                 style={{ width: '100%', padding: '14px', fontSize: '15px' }}
               >
-                <span>{lang === 'en' ? 'Proceed to Checkout' : 'Оформить доставку'}</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-                </svg>
+                {lang === 'en' ? 'Proceed to Checkout →' : 'Перейти к оформлению →'}
               </button>
-            ) : (
+            )}
+
+            {step === 'checkout' && (
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button
                   type="button"
                   onClick={() => setStep('cart')}
                   className="btn-secondary"
-                  style={{ flex: 1, padding: '12px' }}
+                  style={{ padding: '14px 20px', fontSize: '14px' }}
                 >
-                  {lang === 'en' ? 'Back' : 'Назад'}
+                  ←
                 </button>
                 <button
                   type="submit"
                   form="checkout-form"
                   disabled={loading}
                   className="btn-primary"
-                  style={{ flex: 2, padding: '12px' }}
+                  style={{ flex: 1, padding: '14px', fontSize: '15px' }}
                 >
-                  {loading ? (lang === 'en' ? 'Placing...' : 'Оформляем...') : (lang === 'en' ? 'Confirm Order' : 'Подтвердить заказ')}
+                  {loading
+                    ? (lang === 'en' ? 'Processing...' : 'Оформляем...')
+                    : (paymentMethod === 'monobank'
+                        ? (lang === 'en' ? 'Pay with Monobank / Apple Pay →' : 'Оплатить через Monobank →')
+                        : (lang === 'en' ? 'Confirm Order' : 'Подтвердить заказ'))}
                 </button>
               </div>
             )}
           </div>
         )}
       </div>
-
-      <style>{`
-        @keyframes slideInRight {
-          from { transform: translateX(100%); }
-          to { transform: translateX(0); }
-        }
-      `}</style>
     </div>
   );
 }
