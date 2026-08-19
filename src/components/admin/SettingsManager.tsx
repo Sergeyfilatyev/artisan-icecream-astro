@@ -13,12 +13,16 @@ interface SettingField {
 
 export default function SettingsManager() {
   const { activeLocale, availableLocales, enabledLocales } = useAdminLocale();
-  const [activeTab, setActiveTab] = useState<'hero' | 'story' | 'reviews' | 'contacts' | 'integrations'>('hero');
+  const [activeTab, setActiveTab] = useState<'hero' | 'story' | 'reviews' | 'contacts' | 'integrations' | 'modules'>('hero');
   const [settings, setSettings] = useState<Record<string, Record<string, string>>>({});
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Modular feature flags
+  const [showIntegrationsTab, setShowIntegrationsTab] = useState<boolean>(true);
+  const [showReviewsTab, setShowReviewsTab] = useState<boolean>(true);
 
   // Telegram test state
   const [testingTelegram, setTestingTelegram] = useState(false);
@@ -104,6 +108,17 @@ export default function SettingsManager() {
           map[k] = (v as Record<string, string>) || {};
         }
         setSettings(map);
+
+        // Check if integrations are enabled globally in settings
+        const integrationsModule = map['module_integrations']?.ru || map['module_integrations']?.default;
+        if (integrationsModule !== undefined) {
+          setShowIntegrationsTab(integrationsModule === 'true' || integrationsModule === '1');
+        }
+
+        const reviewsModule = map['module_reviews']?.ru || map['module_reviews']?.default;
+        if (reviewsModule !== undefined) {
+          setShowReviewsTab(reviewsModule === 'true' || reviewsModule === '1');
+        }
       }
       if (revRes.reviews) setReviews(revRes.reviews);
     } catch (e) {
@@ -170,6 +185,31 @@ export default function SettingsManager() {
         }),
       });
       showToast(`${key} ${nextVal === 'true' ? 'enabled' : 'disabled'}`);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleToggleModule = async (moduleKey: 'module_integrations' | 'module_reviews', isCurrentlyEnabled: boolean) => {
+    const nextVal = !isCurrentlyEnabled;
+    if (moduleKey === 'module_integrations') setShowIntegrationsTab(nextVal);
+    if (moduleKey === 'module_reviews') setShowReviewsTab(nextVal);
+
+    handleChange(moduleKey, 'ru', nextVal ? 'true' : 'false');
+    handleChange(moduleKey, 'en', nextVal ? 'true' : 'false');
+
+    try {
+      await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          key: moduleKey,
+          valueRu: nextVal ? 'true' : 'false',
+          valueEn: nextVal ? 'true' : 'false',
+          values: { ru: nextVal ? 'true' : 'false', en: nextVal ? 'true' : 'false', default: nextVal ? 'true' : 'false' },
+        }),
+      });
+      showToast(`Module updated`);
     } catch (e) {
       console.error(e);
     }
@@ -449,21 +489,23 @@ export default function SettingsManager() {
             🌿 Catalog & Standards
           </button>
 
-          <button
-            onClick={() => setActiveTab('reviews')}
-            style={{
-              padding: '8px 16px',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '13px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              border: activeTab === 'reviews' ? '1px solid var(--accent-gold)' : '1px solid var(--border-subtle)',
-              background: activeTab === 'reviews' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(255, 255, 255, 0.04)',
-              color: activeTab === 'reviews' ? '#fbbf24' : 'var(--text-secondary)',
-            }}
-          >
-            ⭐ Reviews ({reviews.length})
-          </button>
+          {showReviewsTab && (
+            <button
+              onClick={() => setActiveTab('reviews')}
+              style={{
+                padding: '8px 16px',
+                borderRadius: 'var(--radius-full)',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                border: activeTab === 'reviews' ? '1px solid var(--accent-gold)' : '1px solid var(--border-subtle)',
+                background: activeTab === 'reviews' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(255, 255, 255, 0.04)',
+                color: activeTab === 'reviews' ? '#fbbf24' : 'var(--text-secondary)',
+              }}
+            >
+              ⭐ Reviews ({reviews.length})
+            </button>
+          )}
 
           <button
             onClick={() => setActiveTab('contacts')}
@@ -481,20 +523,40 @@ export default function SettingsManager() {
             📞 Contacts & Info
           </button>
 
+          {showIntegrationsTab && (
+            <button
+              onClick={() => setActiveTab('integrations')}
+              style={{
+                padding: '8px 18px',
+                borderRadius: 'var(--radius-full)',
+                fontSize: '13px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                border: activeTab === 'integrations' ? '1px solid #10b981' : '1px solid rgba(16, 185, 129, 0.3)',
+                background: activeTab === 'integrations' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.05)',
+                color: activeTab === 'integrations' ? '#34d399' : '#10b981',
+              }}
+            >
+              🔌 Integrations (Telegram, Mono, NP)
+            </button>
+          )}
+
+          {/* Module Manager Tab */}
           <button
-            onClick={() => setActiveTab('integrations')}
+            onClick={() => setActiveTab('modules')}
             style={{
-              padding: '8px 18px',
+              padding: '8px 14px',
               borderRadius: 'var(--radius-full)',
               fontSize: '13px',
-              fontWeight: 800,
+              fontWeight: 600,
               cursor: 'pointer',
-              border: activeTab === 'integrations' ? '1px solid #10b981' : '1px solid rgba(16, 185, 129, 0.3)',
-              background: activeTab === 'integrations' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(16, 185, 129, 0.05)',
-              color: activeTab === 'integrations' ? '#34d399' : '#10b981',
+              border: activeTab === 'modules' ? '1px solid #818cf8' : '1px dashed var(--border-subtle)',
+              background: activeTab === 'modules' ? 'rgba(129, 140, 248, 0.15)' : 'transparent',
+              color: activeTab === 'modules' ? '#a5b4fc' : 'var(--text-muted)',
             }}
+            title="Configure active features and hide unused panels"
           >
-            🔌 Integrations (Telegram, Mono, NP)
+            ⚙️ Modules
           </button>
         </div>
 
@@ -515,8 +577,80 @@ export default function SettingsManager() {
           {activeTab === 'story' && renderFieldList(storyFields)}
           {activeTab === 'contacts' && renderFieldList(contactFields)}
 
-          {/* Tab 5: Integrations & Services */}
-          {activeTab === 'integrations' && (
+          {/* Modules Configuration Tab */}
+          {activeTab === 'modules' && (
+            <div className="glass-card" style={{ padding: '24px' }}>
+              <div style={{ marginBottom: '20px' }}>
+                <h3 className="font-display" style={{ fontSize: '18px', fontWeight: 800, color: '#fff', margin: '0 0 6px' }}>
+                  ⚙️ CMS Module Manager
+                </h3>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0 }}>
+                  Customize the CMS interface. Turn off modules your client doesn't need to keep the administration panel clean, fast, and simple.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {/* Module 1: External Integrations */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', borderRadius: 'var(--radius-md)', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, color: '#fff', fontSize: '14px' }}>
+                      🔌 External Integrations Module (Telegram, Monobank, Nova Poshta)
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      When disabled, the integrations tab is hidden and the site uses a clean 1-step checkout without payment/delivery choices.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleModule('module_integrations', showIntegrationsTab)}
+                    style={{
+                      padding: '8px 18px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: showIntegrationsTab ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.06)',
+                      color: showIntegrationsTab ? '#34d399' : 'var(--text-muted)',
+                    }}
+                  >
+                    {showIntegrationsTab ? '● Module Visible' : '○ Module Hidden'}
+                  </button>
+                </div>
+
+                {/* Module 2: Reviews System */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', borderRadius: 'var(--radius-md)', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, color: '#fff', fontSize: '14px' }}>
+                      ⭐ Customer Testimonials & Reviews
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      Allows adding and editing client reviews with ratings, avatars, and favorite flavors.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleModule('module_reviews', showReviewsTab)}
+                    style={{
+                      padding: '8px 18px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: showReviewsTab ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.06)',
+                      color: showReviewsTab ? '#34d399' : 'var(--text-muted)',
+                    }}
+                  >
+                    {showReviewsTab ? '● Module Visible' : '○ Module Hidden'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Integrations Tab */}
+          {activeTab === 'integrations' && showIntegrationsTab && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               {/* 1. Telegram Bot Integration */}
               <div className="glass-card" style={{ padding: '24px', border: '1px solid rgba(14, 165, 233, 0.3)' }}>
