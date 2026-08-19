@@ -7,7 +7,7 @@
     {
       "binding": "DB",
       "database_name": "artisan_icecream_db",
-      "database_id": "artisan-icecream-local-id",
+      "database_id": "e4c34a78-ea25-4af8-b54e-3e2c49a7827f",
       "migrations_dir": "./db/migrations"
     }
   ]
