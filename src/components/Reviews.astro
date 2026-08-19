@@ -1,0 +1,177 @@
+---
+import type { Lang } from '../i18n/utils';
+import type { Review } from '../db';
+
+interface Props {
+  lang: Lang;
+  badge?: string;
+  title?: string;
+  subtitle?: string;
+  reviews?: Review[];
+}
+
+const { lang, badge, title, subtitle, reviews = [] } = Astro.props;
+
+const defaultReviewsRu = [
+  {
+    id: 1,
+    authorRu: 'Екатерина Васильева',
+    authorEn: 'Catherine Vassilyeva',
+    roleRu: 'Гастрономический критик',
+    roleEn: 'Gastronomy Critic',
+    textRu: 'Сицилийская фисташка — это абсолютный шедевр. Текстура невероятно плотная, настоящий вкус Бронте без приторности. Доставили в термобоксе идеально замороженным!',
+    textEn: 'The Sicilian Pistachio is an absolute triumph. Unbelievably dense, authentic Bronte nutty notes without excess sweetness. Arrived ice-cold in dry ice!',
+    rating: 5,
+    avatar: '👩‍💼',
+    flavorRu: 'Сицилийская Фисташка Bronte',
+    flavorEn: 'Sicilian Bronte Pistachio'
+  },
+  {
+    id: 2,
+    authorRu: 'Михаил Орлов',
+    authorEn: 'Michael Orlov',
+    roleRu: 'Постоянный гость',
+    roleEn: 'Loyal Connoisseur',
+    textRu: 'Заказываем на семейные праздники уже в третий раз. Темный бельгийский трюфель и малина покорили всех гостей. Лучшее ремесленное джелато в городе!',
+    textEn: 'Ordered for our family anniversary for the third time. The Dark Belgian Truffle and Wild Raspberry stole the show. Hands down the finest artisanal gelato.',
+    rating: 5,
+    avatar: '👨‍🍳',
+    flavorRu: 'Темный Бельгийский Трюфель',
+    flavorEn: '72% Dark Belgian Truffle'
+  },
+  {
+    id: 3,
+    authorRu: 'София Лебедева',
+    authorEn: 'Sophia Lebedeva',
+    roleRu: 'Фуд-блогер',
+    roleEn: 'Food & Lifestyle Creator',
+    textRu: 'Манго с маракуйей освежает моментально! Огромный плюс, что есть честный сорбет без сахара на натуральном соке. Рекомендую однозначно.',
+    textEn: 'The Mango & Passionfruit sorbet is pure summer euphoria! Love their dedication to 100% natural, clean-label ingredients. A must-try.',
+    rating: 5,
+    avatar: '🎨',
+    flavorRu: 'Манго Альфонсо & Маракуйя',
+    flavorEn: 'Alphonso Mango & Passionfruit'
+  }
+];
+
+const list = reviews.length > 0 ? reviews : defaultReviewsRu;
+---
+
+<section id="reviews" class="section-padding reviews-section">
+  <div class="container">
+    <div style="text-align: center; margin-bottom: 52px;">
+      <div class="badge-pill" style="margin-bottom: 14px;">
+        <span>⭐</span>
+        <span>{badge || (lang === 'en' ? 'Customer Stories' : 'Отзывы ценителей')}</span>
+      </div>
+      <h2 class="font-display" style="font-size: 38px; font-weight: 800; margin-bottom: 12px;">
+        {title || (lang === 'en' ? 'Loved by Gourmet Enthusiasts' : 'Что говорят наши гости')}
+      </h2>
+      <p style="color: var(--text-secondary); font-size: 16px; max-width: 540px; margin: 0 auto;">
+        {subtitle || (lang === 'en' ? 'Real impressions from gelato lovers and food critics' : 'Честные впечатления о вкусе, качестве и скорости нашей доставки')}
+      </p>
+    </div>
+
+    <div class="reviews-grid">
+      {list.map(review => {
+        const author = lang === 'en' ? review.authorEn : review.authorRu;
+        const role = lang === 'en' ? review.roleEn : review.roleRu;
+        const text = lang === 'en' ? review.textEn : review.textRu;
+        const flavor = lang === 'en' ? review.flavorEn : review.flavorRu;
+
+        return (
+          <div class="glass-card review-card">
+            <div class="review-stars">
+              {Array.from({ length: review.rating || 5 }).map(() => (
+                <span class="star-icon">★</span>
+              ))}
+            </div>
+
+            <p class="review-quote">
+              "{text}"
+            </p>
+
+            <div class="review-footer">
+              <div class="review-avatar">{review.avatar || '👩‍💼'}</div>
+              <div>
+                <div class="review-author font-display">{author}</div>
+                <div class="review-role">{role} {flavor ? <>&bull; <span style="color: var(--accent-gold);">{flavor}</span></> : ''}</div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+<style>
+  .reviews-section {
+    position: relative;
+  }
+
+  .reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 28px;
+  }
+
+  .review-card {
+    padding: 32px 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .review-stars {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 18px;
+  }
+
+  .star-icon {
+    color: var(--accent-gold);
+    font-size: 18px;
+  }
+
+  .review-quote {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #e2e8f0;
+    margin-bottom: 24px;
+    font-style: italic;
+  }
+
+  .review-footer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .review-avatar {
+    font-size: 28px;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .review-author {
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.2;
+  }
+
+  .review-role {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+</style>

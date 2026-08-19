@@ -1,0 +1,67 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import CartDrawer from '../components/CartDrawer.tsx';
+import type { Lang } from '../i18n/utils';
+import { useTranslations } from '../i18n/utils';
+
+interface Props {
+  title?: string;
+  description?: string;
+  lang: Lang;
+  announcement?: string;
+  phone?: string;
+  address?: string;
+  workingHours?: string;
+}
+
+const { lang, announcement, phone, address, workingHours } = Astro.props;
+const t = useTranslations(lang);
+
+const pageTitle = Astro.props.title || t('site', 'title');
+const pageDescription = Astro.props.description || t('site', 'description');
+const currentPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍨</text></svg>" />
+    <meta name="generator" content={Astro.generator} />
+    
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={Astro.url.href} />
+    <meta property="og:image" content="/assets/hero.jpg" />
+    
+    <!-- Alternate Languages -->
+    <link rel="alternate" hreflang="ru" href={new URL('/', Astro.site || 'http://localhost:4321').href} />
+    <link rel="alternate" hreflang="en" href={new URL('/en', Astro.site || 'http://localhost:4321').href} />
+  </head>
+  <body>
+    {announcement && (
+      <div style="background: linear-gradient(90deg, #d97706, #f59e0b, #d97706); color: #0d0f12; font-size: 13px; font-weight: 700; text-align: center; padding: 7px 16px; letter-spacing: 0.02em;">
+        {announcement}
+      </div>
+    )}
+    
+    <Header lang={lang} currentPath={currentPath} />
+    
+    <main style="flex: 1;">
+      <slot />
+    </main>
+
+    <Footer lang={lang} phone={phone} address={address} workingHours={workingHours} />
+
+    <!-- Interactive Cart Drawer (React) -->
+    <CartDrawer client:idle lang={lang} />
+  </body>
+</html>

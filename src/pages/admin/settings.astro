@@ -1,0 +1,10 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import SettingsManager from '../../components/admin/SettingsManager.tsx';
+
+export const prerender = false;
+---
+
+<AdminLayout title="Site Settings" activeTab="settings">
+  <SettingsManager client:load />
+</AdminLayout>

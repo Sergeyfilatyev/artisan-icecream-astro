@@ -1,0 +1,85 @@
+{
+  "site": {
+    "title": "Gelato Artisano — Artisan Gelato & Fresh Fruit Sorbets",
+    "description": "Premium handcrafted Italian gelato made with rich farm dairy cream and sun-ripened organic fruit. Fast delivery in insulated thermo-boxes.",
+    "brandName": "Gelato Artisano",
+    "tagline": "Masterfully Crafted Italian Gelato"
+  },
+  "nav": {
+    "catalog": "Flavors & Menu",
+    "story": "Our Story",
+    "delivery": "Delivery",
+    "reviews": "Reviews",
+    "admin": "Admin CMS",
+    "cart": "Cart"
+  },
+  "hero": {
+    "badge": "100% Handcrafted Natural Gelato",
+    "titlePrefix": "The Art of Authentic",
+    "titleHighlight": "Italian Gelato",
+    "subtitle": "Freshly churned in micro-batches using pasture-raised dairy cream, certified Bronte pistachios, and sun-drenched exotic fruits with zero artificial additives.",
+    "orderBtn": "Explore Flavors",
+    "storyBtn": "Our Craft",
+    "stat1Value": "24+",
+    "stat1Label": "Signature Flavors",
+    "stat2Value": "100%",
+    "stat2Label": "Natural Ingredients",
+    "stat3Value": "45 min",
+    "stat3Label": "Chilled Dry-Ice Delivery"
+  },
+  "catalog": {
+    "title": "Flavor Collection",
+    "subtitle": "Every scoop is an exquisite culinary journey",
+    "all": "All Flavors",
+    "gelato": "Classic Gelato",
+    "sorbet": "Fruit Sorbets",
+    "signature": "Signature Recipes",
+    "vegan": "Vegan & Sugar-Free",
+    "addToCart": "Add to Cart",
+    "inCart": "In Cart",
+    "outOfStock": "Coming Soon",
+    "pricePer": "per 350ml jar (250g)",
+    "currency": "₽"
+  },
+  "story": {
+    "badge": "Our Standards",
+    "title": "Why Our Gelato Tastes Extraordinary",
+    "subtitle": "We honor ancient Bologna gelato-making traditions with uncompromising modern ingredient sourcing.",
+    "feat1Title": "Dense & Creamy (Less Air)",
+    "feat1Desc": "Authentic gelato contains only ~25% overrun (air), compared to 60%+ in industrial ice cream, yielding an intensely rich, velvety texture.",
+    "feat2Title": "33% Fresh Farm Cream",
+    "feat2Desc": "Pure morning milk and heavy cream sourced directly from select local organic dairy farms.",
+    "feat3Title": "Certified Origins",
+    "feat3Desc": "Sicilian Bronte D.O.P. pistachios, Madagascar Bourbon vanilla, premium single-origin Criollo chocolate.",
+    "feat4Title": "Dry-Ice Thermo Boxes",
+    "feat4Desc": "Delivered in sealed insulated thermal boxes at -18°C. Perfect melt-in-your-mouth texture guaranteed at your doorstep."
+  },
+  "cart": {
+    "title": "Your Gelato Box",
+    "empty": "Your cart is empty",
+    "emptySubtitle": "Add your favorite gelato flavors from our collection",
+    "browseMenu": "Browse Menu",
+    "total": "Total Amount:",
+    "checkout": "Proceed to Checkout",
+    "checkoutTitle": "Delivery Details",
+    "nameLabel": "Your Name *",
+    "phoneLabel": "Phone Number *",
+    "emailLabel": "Email Address",
+    "addressLabel": "Delivery Address (Street, Building, Apt) *",
+    "notesLabel": "Delivery notes / Door code",
+    "submitBtn": "Confirm & Order",
+    "submitting": "Processing...",
+    "successTitle": "Order Placed Successfully! 🎉",
+    "successSubtitle": "Your Order Number: ",
+    "successText": "Our manager is confirming your order. A chilled thermo-box courier is on the way.",
+    "close": "Close",
+    "freeDeliveryNote": "Free delivery on orders over 2000 ₽"
+  },
+  "footer": {
+    "tagline": "Pure artisan Italian gelato crafted with passion and precision.",
+    "contactsTitle": "Contacts & Pickup",
+    "hoursTitle": "Opening Hours",
+    "navTitle": "Navigation",
+    "rights": "All rights reserved."
+  }
+}

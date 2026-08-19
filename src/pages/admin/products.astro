@@ -1,0 +1,10 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import ProductsManager from '../../components/admin/ProductsManager.tsx';
+
+export const prerender = false;
+---
+
+<AdminLayout title="Products & Flavors" activeTab="products">
+  <ProductsManager client:load />
+</AdminLayout>

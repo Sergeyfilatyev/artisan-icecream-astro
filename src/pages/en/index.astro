@@ -1,0 +1,121 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Hero from '../../components/Hero.astro';
+import ProductCatalog from '../../components/ProductCatalog.tsx';
+import StorySection from '../../components/StorySection.astro';
+import Reviews from '../../components/Reviews.astro';
+import { getDb, products as productsTable, siteSettings, reviews as reviewsTable, type Product, type Review } from '../../db';
+import { asc, eq } from 'drizzle-orm';
+import en from '../../i18n/en.json';
+
+export const prerender = false;
+
+// Fetch live products, reviews and settings from D1
+let dbProducts: Product[] = [];
+let dbReviews: Review[] = [];
+let settingsMap: Record<string, string> = {};
+
+try {
+  const db = getDb(Astro.locals.runtime?.env?.DB);
+  dbProducts = await db.select().from(productsTable).where(eq(productsTable.inStock, 1)).orderBy(asc(productsTable.sortOrder));
+  dbReviews = await db.select().from(reviewsTable).orderBy(asc(reviewsTable.sortOrder), asc(reviewsTable.id));
+  const settingsList = await db.select().from(siteSettings);
+  for (const s of settingsList) {
+    settingsMap[s.key] = s.valueEn;
+  }
+} catch (e) {
+  console.warn('Could not query D1 on server:', e);
+}
+
+const announcement = settingsMap['announcement'] || en.cart.freeDeliveryNote;
+const phone = settingsMap['phone'] || '+7 (999) 876-54-32';
+const email = settingsMap['email'] || 'bonjour@gelato-artisano.ru';
+const address = settingsMap['address'] || '24 Bolshaya Nikitskaya St, Moscow';
+const workingHours = settingsMap['working_hours'] || 'Daily 10:00 AM – 11:00 PM';
+const deliveryInfo = settingsMap['delivery_info'] || 'Express 45-min delivery in insulated dry-ice boxes';
+const tagline = settingsMap['footer_tagline'] || en.footer.tagline;
+const brandName = settingsMap['brand_name'] || 'GELATO ARTISANO';
+const brandSub = settingsMap['brand_sub'] || 'Firenze • 1984';
+
+// Catalog translations with potential D1 overrides
+const catalogTranslations = {
+  ...en.catalog,
+  title: settingsMap['catalog_title'] || en.catalog.title,
+  subtitle: settingsMap['catalog_subtitle'] || en.catalog.subtitle,
+  pricePer: settingsMap['catalog_price_label'] || en.catalog.pricePer,
+};
+
+// Story features list
+const storyFeatures = [
+  {
+    icon: settingsMap['story_feat1_icon'] || '🍨',
+    title: settingsMap['story_feat1_title'] || en.story.feat1Title,
+    desc: settingsMap['story_feat1_desc'] || en.story.feat1Desc,
+  },
+  {
+    icon: settingsMap['story_feat2_icon'] || '🥛',
+    title: settingsMap['story_feat2_title'] || en.story.feat2Title,
+    desc: settingsMap['story_feat2_desc'] || en.story.feat2Desc,
+  },
+  {
+    icon: settingsMap['story_feat3_icon'] || '🌱',
+    title: settingsMap['story_feat3_title'] || en.story.feat3Title,
+    desc: settingsMap['story_feat3_desc'] || en.story.feat3Desc,
+  },
+  {
+    icon: settingsMap['story_feat4_icon'] || '📦',
+    title: settingsMap['story_feat4_title'] || en.story.feat4Title,
+    desc: settingsMap['story_feat4_desc'] || en.story.feat4Desc,
+  },
+];
+---
+
+<BaseLayout
+  lang="en"
+  title={en.site.title}
+  description={en.site.description}
+  announcement={announcement}
+  phone={phone}
+  address={address}
+  workingHours={workingHours}
+>
+  <Hero
+    lang="en"
+    heroBadge={settingsMap['hero_badge']}
+    titlePrefix={settingsMap['hero_title_prefix']}
+    titleHighlight={settingsMap['hero_title_highlight']}
+    subtitle={settingsMap['hero_subtitle']}
+    btnPrimary={settingsMap['hero_btn_primary']}
+    btnSecondary={settingsMap['hero_btn_secondary']}
+    stat1Value={settingsMap['hero_stat1_value']}
+    stat1Label={settingsMap['hero_stat1_label']}
+    stat2Value={settingsMap['hero_stat2_value']}
+    stat2Label={settingsMap['hero_stat2_label']}
+    stat3Value={settingsMap['hero_stat3_value']}
+    stat3Label={settingsMap['hero_stat3_label']}
+    heroImage={settingsMap['hero_image']}
+  />
+
+  <ProductCatalog
+    client:load
+    initialProducts={dbProducts}
+    lang="en"
+    translations={catalogTranslations}
+  />
+
+  <StorySection
+    lang="en"
+    badge={settingsMap['story_badge']}
+    title={settingsMap['story_title']}
+    subtitle={settingsMap['story_subtitle']}
+    features={storyFeatures}
+  />
+
+  <Reviews
+    lang="en"
+    badge={settingsMap['reviews_badge']}
+    title={settingsMap['reviews_title']}
+    subtitle={settingsMap['reviews_subtitle']}
+    reviews={dbReviews}
+  />
+</BaseLayout>

@@ -1,0 +1,126 @@
+---
+import type { Lang } from '../i18n/utils';
+import { useTranslations } from '../i18n/utils';
+
+interface FeatureItem {
+  icon?: string;
+  title: string;
+  desc: string;
+}
+
+interface Props {
+  lang: Lang;
+  badge?: string;
+  title?: string;
+  subtitle?: string;
+  features?: FeatureItem[];
+}
+
+const { lang, badge, title, subtitle, features } = Astro.props;
+const t = useTranslations(lang);
+
+const defaultFeatures: FeatureItem[] = [
+  { icon: '🍨', title: t('story', 'feat1Title'), desc: t('story', 'feat1Desc') },
+  { icon: '🥛', title: t('story', 'feat2Title'), desc: t('story', 'feat2Desc') },
+  { icon: '🌱', title: t('story', 'feat3Title'), desc: t('story', 'feat3Desc') },
+  { icon: '📦', title: t('story', 'feat4Title'), desc: t('story', 'feat4Desc') },
+];
+
+const list = features && features.length === 4 ? features : defaultFeatures;
+---
+
+<section id="story" class="section-padding story-section">
+  <div class="container">
+    <div class="story-header">
+      <div class="badge-pill">
+        <span>🌿</span>
+        <span>{badge || t('story', 'badge')}</span>
+      </div>
+      <h2 class="font-display story-title">
+        {title || t('story', 'title')}
+      </h2>
+      <p class="story-subtitle">
+        {subtitle || t('story', 'subtitle')}
+      </p>
+    </div>
+
+    <div class="standards-grid">
+      {list.map(feat => (
+        <div class="glass-card feature-card">
+          <div class="feature-icon-box">
+            <span>{feat.icon || '🍨'}</span>
+          </div>
+          <h3 class="font-display feature-card-title">{feat.title}</h3>
+          <p class="feature-card-desc">{feat.desc}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .story-section {
+    position: relative;
+    background: radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.03) 0%, transparent 60%);
+    border-top: 1px solid var(--border-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .story-header {
+    text-align: center;
+    max-width: 680px;
+    margin: 0 auto 56px;
+  }
+
+  .story-title {
+    font-size: 38px;
+    font-weight: 800;
+    margin: 16px 0 12px;
+  }
+
+  .story-subtitle {
+    font-size: 16px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .standards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+  }
+
+  .feature-card {
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .feature-icon-box {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-md);
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    margin-bottom: 20px;
+  }
+
+  .feature-card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+
+  .feature-card-desc {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+</style>
