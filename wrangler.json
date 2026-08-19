@@ -10,5 +10,11 @@
       "database_id": "e4c34a78-ea25-4af8-b54e-3e2c49a7827f",
       "migrations_dir": "./db/migrations"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "artisan-icecream-media"
+    }
   ]
 }

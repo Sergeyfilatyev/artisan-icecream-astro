@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { Product } from '@/db';
 import { useAdminLocale } from './AdminLocaleContext';
 import LocaleSwitcher from './LocaleSwitcher';
+import ImageUploader from './ImageUploader';
 
 export default function ProductsManager() {
   const { activeLocale, availableLocales, enabledLocales } = useAdminLocale();
@@ -480,37 +481,13 @@ export default function ProductsManager() {
                   </div>
                 </div>
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Image URL *</label>
-                  <input
-                    type="text"
-                    required
-                    className="input-control"
-                    value={editingProduct.imageUrl || ''}
-                    onChange={e => setEditingProduct({ ...editingProduct, imageUrl: e.target.value })}
-                  />
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Quick assets:</span>
-                    {defaultImages.map(img => (
-                      <button
-                        key={img.url}
-                        type="button"
-                        onClick={() => setEditingProduct({ ...editingProduct, imageUrl: img.url })}
-                        style={{
-                          background: 'rgba(255,255,255,0.05)',
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: '4px',
-                          padding: '2px 6px',
-                          fontSize: '11px',
-                          color: 'var(--text-secondary)',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {img.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                {/* Cloudflare R2 Drag & Drop Image Uploader */}
+                <ImageUploader
+                  label="Product Photo (Cloudflare R2)"
+                  value={editingProduct.imageUrl || ''}
+                  onChange={url => setEditingProduct({ ...editingProduct, imageUrl: url })}
+                  quickPresets={defaultImages}
+                />
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '8px' }}>

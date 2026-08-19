@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import type { Review } from '@/db';
 import { useAdminLocale } from './AdminLocaleContext';
 import LocaleSwitcher from './LocaleSwitcher';
+import ImageUploader from './ImageUploader';
 
 interface SettingField {
   key: string;
   label: string;
-  type?: 'text' | 'textarea';
+  type?: 'text' | 'textarea' | 'image';
   category: 'hero' | 'story' | 'contacts';
 }
 
@@ -35,7 +36,7 @@ export default function SettingsManager() {
     { key: 'hero_subtitle', label: 'Hero Subtitle Description', type: 'textarea', category: 'hero' },
     { key: 'hero_btn_primary', label: 'Hero Primary Button Label', category: 'hero' },
     { key: 'hero_btn_secondary', label: 'Hero Secondary Button Label', category: 'hero' },
-    { key: 'hero_image', label: 'Hero Image URL', category: 'hero' },
+    { key: 'hero_image', label: 'Hero Main Photography', type: 'image', category: 'hero' },
     { key: 'hero_stat1_value', label: 'Stat 1 Value', category: 'hero' },
     { key: 'hero_stat1_label', label: 'Stat 1 Label', category: 'hero' },
     { key: 'hero_stat2_value', label: 'Stat 2 Value', category: 'hero' },
@@ -95,7 +96,6 @@ export default function SettingsManager() {
         fetch('/api/reviews').then(r => r.json()),
       ]);
       if (settRes.settings) {
-        // Map settings
         const map: Record<string, Record<string, string>> = {};
         for (const [k, v] of Object.entries(settRes.settings)) {
           map[k] = (v as Record<string, string>) || {};
@@ -126,7 +126,7 @@ export default function SettingsManager() {
           key,
           valueRu: vals.ru || '',
           valueEn: vals.en || '',
-          values: vals, // extensible for any locale
+          values: vals,
         }),
       });
       if (res.ok) {
@@ -257,65 +257,80 @@ export default function SettingsManager() {
               </div>
             </div>
 
-            {/* Dynamic Locale Tabs for this field */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {/* Locales switcher tabs */}
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {availableLocales
-                  .filter(l => enabledLocales.includes(l.code))
-                  .map(loc => {
-                    const isSelected = activeLocale === loc.code;
-                    const hasValue = Boolean(vals[loc.code]);
-                    return (
-                      <span
-                        key={loc.code}
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          padding: '3px 8px',
-                          borderRadius: '4px',
-                          background: isSelected ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255, 255, 255, 0.04)',
-                          color: isSelected ? '#fbbf24' : 'var(--text-muted)',
-                          border: isSelected ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid transparent',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                        }}
-                      >
-                        <span>{loc.flag}</span>
-                        <span>{loc.code.toUpperCase()}</span>
-                        {hasValue && <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: '#10b981' }} />}
-                      </span>
-                    );
-                  })}
-              </div>
-
-              {/* Active Locale Input */}
-              <div style={{ position: 'relative' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                  <span>{activeLocObj?.flag}</span>
-                  <span style={{ fontWeight: 600 }}>{activeLocObj?.name} ({activeLocale.toUpperCase()}):</span>
+            {/* Field Input (Image Uploader or Text input) */}
+            {field.type === 'image' ? (
+              <ImageUploader
+                value={vals[activeLocale] || vals['ru'] || vals['en'] || ''}
+                onChange={url => {
+                  handleChange(field.key, 'ru', url);
+                  handleChange(field.key, 'en', url);
+                }}
+                quickPresets={[
+                  { label: 'Default Hero', url: '/assets/hero.jpg' },
+                  { label: 'Pistachio', url: '/assets/pistachio.jpg' },
+                  { label: 'Chocolate', url: '/assets/chocolate.jpg' },
+                ]}
+              />
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {/* Locales switcher tabs */}
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  {availableLocales
+                    .filter(l => enabledLocales.includes(l.code))
+                    .map(loc => {
+                      const isSelected = activeLocale === loc.code;
+                      const hasValue = Boolean(vals[loc.code]);
+                      return (
+                        <span
+                          key={loc.code}
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            padding: '3px 8px',
+                            borderRadius: '4px',
+                            background: isSelected ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255, 255, 255, 0.04)',
+                            color: isSelected ? '#fbbf24' : 'var(--text-muted)',
+                            border: isSelected ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid transparent',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
+                          <span>{loc.flag}</span>
+                          <span>{loc.code.toUpperCase()}</span>
+                          {hasValue && <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: '#10b981' }} />}
+                        </span>
+                      );
+                    })}
                 </div>
 
-                {field.type === 'textarea' ? (
-                  <textarea
-                    rows={2}
-                    className="input-control"
-                    placeholder={`Enter text in ${activeLocObj?.name}...`}
-                    value={vals[activeLocale] || ''}
-                    onChange={e => handleChange(field.key, activeLocale, e.target.value)}
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    className="input-control"
-                    placeholder={`Enter text in ${activeLocObj?.name}...`}
-                    value={vals[activeLocale] || ''}
-                    onChange={e => handleChange(field.key, activeLocale, e.target.value)}
-                  />
-                )}
+                {/* Active Locale Input */}
+                <div style={{ position: 'relative' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    <span>{activeLocObj?.flag}</span>
+                    <span style={{ fontWeight: 600 }}>{activeLocObj?.name} ({activeLocale.toUpperCase()}):</span>
+                  </div>
+
+                  {field.type === 'textarea' ? (
+                    <textarea
+                      rows={2}
+                      className="input-control"
+                      placeholder={`Enter text in ${activeLocObj?.name}...`}
+                      value={vals[activeLocale] || ''}
+                      onChange={e => handleChange(field.key, activeLocale, e.target.value)}
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      className="input-control"
+                      placeholder={`Enter text in ${activeLocObj?.name}...`}
+                      value={vals[activeLocale] || ''}
+                      onChange={e => handleChange(field.key, activeLocale, e.target.value)}
+                    />
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         );
       })}
