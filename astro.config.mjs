@@ -19,4 +19,9 @@ export default defineConfig({
       prefixDefaultLocale: false,
     },
   },
+  vite: {
+    esbuild: {
+      banner: 'if (typeof MessageChannel === "undefined") { globalThis.MessageChannel = class MessageChannel { constructor() { this.port1 = { onmessage: null, postMessage: () => {}, close: () => {} }; this.port2 = { onmessage: null, postMessage: () => {}, close: () => {} }; } }; }',
+    },
+  },
 });
